@@ -42,7 +42,7 @@ export function ShopPage({ onBack, onSupport }: { onBack: () => void; onSupport:
 
   useEffect(() => { let active = true; authApi.me().then(result => { if (active) { setUser(result.user); setCustomer(current => ({ ...current, fullName: current.fullName || result.user.fullName, phone: current.phone || result.user.phone, email: current.email || result.user.email })); } }).catch(() => undefined); return () => { active = false; }; }, []);
   useEffect(() => {
-    const controller = new AbortController(); setCatalogError(''); if (!products.length) setLoading(true);
+    const controller = new AbortController(); setCatalogError(''); if (catalogError) setLoading(true);
     shopApi.catalog(controller.signal).then(result => { if (!controller.signal.aborted) { if (!Array.isArray(result.products)) throw new Error('کاتالوگ معتبر دریافت نشد.'); setProducts(result.products); } }).catch(error => { if (!controller.signal.aborted) setCatalogError(error.message); }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
   }, [refresh]);
