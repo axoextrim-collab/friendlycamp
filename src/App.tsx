@@ -1,7 +1,6 @@
 import { ManagedText, ManagedAnchor, siteText } from './cms/PublicContent';
 import { usePublicContent, PublicContentStatus } from './cms/PublicContent';
 import { PendingScreen } from './components/PendingScreen';
-import { MobileHomeSection } from './components/MobileHomeSection';
 import {accountDestination,hasManagementAccess,signInDestination} from './routing/accountDestination';
 /**
  * @license
@@ -10,7 +9,9 @@ import {accountDestination,hasManagementAccess,signInDestination} from './routin
 
 import React, { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { Header } from './components/Header';
-import { Hero } from './components/Hero';
+import { Hero } from './components/OriginalHero';
+import {CommunityMoments,BrandTrustSection,ShopSection,PopularTours,TestimonialsSection,BlogSection,OriginalServicesSection} from './components/HomeRestoredSections';
+import './home-original.css';
 import { PopularDestinations } from './components/PopularDestinations';
 import { ExperienceSection } from './components/ExperienceSection';
 import { ServicesSection } from './components/ServicesSection';
@@ -185,7 +186,7 @@ function SiteApp() {
         <PopularDestinations
           onSelectDestination={handleSelectDestination}
         />
-
+        <CommunityMoments />
 
         {/* Interactive Travel & Tour Schedule Calendar (تقویم سفری - رنگ روشن نود) */}
         <TravelCalendarSection
@@ -193,36 +194,36 @@ function SiteApp() {
         />
 
         {/* 3. About / Experience Section */}
-        <MobileHomeSection sectionId="experience" title={siteText("درباره فرندلی کمپ")} description="معرفی باشگاه و شیوهٔ انتخاب برنامهٔ سفر."><ExperienceSection
+        <ExperienceSection
           onOpenContact={() => navigateTo('/contact')}
-        /></MobileHomeSection>
+        />
+
+        <BrandTrustSection />
 
         {/* 5. Services Section */}
-        <MobileHomeSection sectionId="services" title={siteText("خدمات سفر")} description="تجهیزات، همراهی گروه، پذیرایی و رفت‌وآمد؛ متناسب با هر برنامه."><ServicesSection
+        <OriginalServicesSection
           onOpenContact={() => navigateTo('/contact')}
-        /></MobileHomeSection>
-
-
+        />
+        <ShopSection />
 
         {/* Recommended for You Section */}
-        <MobileHomeSection sectionId="recommended-tours" title={siteText("پیشنهاد متناسب با سفر تو")} description="علاقه‌ها، زمان و بودجه‌ات را انتخاب کن تا برنامه‌های همخوان را ببینی."><RecommendedTours
+        <RecommendedTours
           onSelectTour={handleSelectTour}
-        /></MobileHomeSection>
-
-
+        />
+        <PopularTours />
+        <TestimonialsSection />
         {/* 11. Booking Steps */}
-        <MobileHomeSection sectionId="travel-roadmap" title={siteText("مراحل انتخاب و رزرو")} description="مسیر انتخاب برنامه، تکمیل مشخصات و بررسی رزرو."><BookingSteps
+        <BookingSteps
           onOpenBooking={() => navigateTo('/tours')}
-        /></MobileHomeSection>
+        />
 
         {/* 12. Why Choose Us Section */}
-        <MobileHomeSection sectionId="why-choose-us" title={siteText("هماهنگی پیش از سفر")} description="راه‌های ارتباط و مواردی که پیش از انتخاب برنامه بررسی می‌کنی."><WhyChooseUs
+        <WhyChooseUs
           onOpenContact={() => navigateTo('/contact')}
           onNavigateSection={handleNavigateSection}
-        /></MobileHomeSection>
-
-
-        <MobileHomeSection sectionId="contact" title={siteText("ارتباط با فرندلی کمپ")} description="برای هماهنگی سفر و پیگیری درخواست، راه‌های تماس را ببین."><ContactSection onOpenContact={() => navigateTo('/contact')} /></MobileHomeSection>
+        />
+        <BlogSection />
+        <ContactSection onOpenContact={() => navigateTo('/contact')} />
         </> : <>
           <Header onOpenCart={() => setCartOpen(true)} cartCount={cartItems.length} onOpenSearch={() => openSearch()} onOpenContact={() => navigateTo('/contact')} onNavigateSection={handleNavigateSection} lang={lang} onToggleLang={toggleLanguage} onOpenAuth={tab => navigateTo(tab === 'register' ? '/register' : '/login')} currentUserName={currentUser?.fullName} onOpenProfile={openProfilePage} />
           {authRoute ? <div className="sp-main"><div className="sp-page-heading"><span className="sp-eyebrow"><ManagedText value={"حساب همسفر"}/></span><h1><ManagedText value={route.kind === 'register' ? 'به جمع همسفرها بپیوند.' : 'به فرندلی کمپ خوش آمدی.'}/></h1><p><ManagedText value={"ورود و مدیریت اطلاعات سفر، در حساب شخصی تو."}/></p></div></div> : <Suspense fallback={<PendingScreen/>}><SitePages route={route} onAddTourToCart={handleAddTourToCart} /></Suspense>}

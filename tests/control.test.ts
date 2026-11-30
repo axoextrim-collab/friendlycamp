@@ -61,6 +61,14 @@ test('management enforces roles, publication review, consent, weather expiry, re
   const moderation=(await records('comments',actors.support.cookie))[0];assert.equal(moderation.status,'pending');
   assert.equal((await save('comments',{status:'published',moderationNote:'رضایت انتشار بررسی شد'},actors.support.cookie,moderation)).status,200);
   const publishedComments=(await request(commentUrl)).data.records;assert.equal(publishedComments.length,1);assert.equal(publishedComments[0].authorName,'همسفر آزمایشی');assert.equal('authorId' in publishedComments[0],false);
+  const clubUrl='/api/comments?type=club&id=friendlycamp';
+  assert.equal((await request('/api/comments','POST',{targetType:'club',targetId:'unknown',body:'روایت نامعتبر',consent:true},member)).status,404);
+  assert.equal((await request('/api/comments','POST',{targetType:'club',targetId:'friendlycamp',body:'بدون رضایت انتشار',consent:false},member)).status,400);
+  const clubComment=await request('/api/comments','POST',{targetType:'club',targetId:'friendlycamp',body:'روایت باشگاه در محیط مستقل آزمون',consent:true},member);assert.equal(clubComment.status,201);
+  assert.equal((await request(clubUrl)).data.records.length,0,'club reviews require moderation');
+  const clubPending=(await records('comments',actors.support.cookie)).find((item:any)=>item.id===clubComment.data.id);
+  assert.equal((await save('comments',{status:'published',moderationNote:'رضایت بررسی شد'},actors.support.cookie,clubPending)).status,200);
+  assert.equal((await request(clubUrl)).data.records.length,1);assert.equal((await request(commentUrl)).data.records.length,1,'club reviews do not leak into tour reviews');
 
   let destination=(await records('destinations',admin))[0];const destinationValues=controlDraft('destinations',destination);
   assert.equal((await save('destinations',{...destinationValues,weatherEnabled:true},admin,destination)).status,400);

@@ -31,7 +31,7 @@ export function renderPageHtml(template: string, meta: PageMetadata, origin: str
         `<link rel="canonical" href="${escapeHtml(new URL(meta.path, origin).href)}" />`,
         ...Object.entries({ 'og:site_name':siteName,'og:title': meta.title, 'og:description': meta.description, 'og:type': meta.type, 'og:url': new URL(meta.path, origin).href, 'og:image': new URL(meta.image, origin).href }).map(([property, content]) => `<meta property="${property}" content="${escapeHtml(content)}" />`),
     ];
-    const themed=appearance?clean.replace(/<html\b([^>]*)>/i,(_tag,attributes)=>'<html'+attributes+' data-fc-site-theme="true" data-fc-theme-mode="'+appearance.mode+'">').replace('</head>','<style id="fc-site-theme">'+siteThemeCss(appearance)+'</style></head>'):clean;
+    const themed=appearance&&appearance.palette!=='original'?clean.replace(/<html\b([^>]*)>/i,(_tag,attributes)=>'<html'+attributes+' data-fc-site-theme="true" data-fc-theme-mode="'+appearance.mode+'">').replace('</head>','<style id="fc-site-theme">'+siteThemeCss(appearance)+'</style></head>'):clean;
     return themed.replace('</head>', `${tags.join('\n    ')}\n  </head>`);
 }
 export function sitemapXml(products: ShopProduct[], origin: string, tours: Tour[] = []) {

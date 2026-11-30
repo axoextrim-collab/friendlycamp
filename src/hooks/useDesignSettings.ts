@@ -22,7 +22,9 @@ export function useApplyDesignSettings(pathname=window.location.pathname){
   root.style.setProperty('--fc-heading-font',`'${settings.typography.headingFont}', sans-serif`);root.style.setProperty('--fc-body-font',`'${settings.typography.bodyFont}', sans-serif`);root.style.setProperty('--fc-base-size',`${settings.typography.baseSize}px`);root.style.setProperty('--fc-heading-weight',String(settings.typography.headingWeight));root.style.setProperty('--fc-body-weight',String(settings.typography.bodyWeight));root.style.setProperty('--fc-line-height',String(settings.typography.lineHeight));root.style.setProperty('--fc-letter-spacing',`${settings.typography.letterSpacing}px`);root.style.setProperty('--fc-image-filter',`brightness(${settings.image.brightness}%) contrast(${settings.image.contrast}%) saturate(${settings.image.saturation}%)`);root.style.setProperty('--fc-image-radius',`${settings.image.borderRadius}px`);
   const enabled=pathname!=='/admin'&&!pathname.startsWith('/shop/manage')&&!window.location.hostname.toLowerCase().startsWith('admin.');
   if(!enabled){delete root.dataset.fcSiteTheme;delete root.dataset.fcThemeMode;return;}
-  const appearance=normalizeSiteTheme(settings.appearance);let style=document.getElementById('fc-site-theme') as HTMLStyleElement|null;if(!style){style=document.createElement('style');style.id='fc-site-theme';document.head.appendChild(style);}style.textContent=siteThemeCss(appearance);root.dataset.fcSiteTheme='true';root.dataset.fcThemeMode=appearance.mode;
+  const appearance=normalizeSiteTheme(settings.appearance);let style=document.getElementById('fc-site-theme') as HTMLStyleElement|null;
+  if(appearance.palette==='original'){style?.remove();delete root.dataset.fcSiteTheme;delete root.dataset.fcThemeMode;return;}
+  if(!style){style=document.createElement('style');style.id='fc-site-theme';document.head.appendChild(style);}style.textContent=siteThemeCss(appearance);root.dataset.fcSiteTheme='true';root.dataset.fcThemeMode=appearance.mode;
   return()=>{delete root.dataset.fcSiteTheme;delete root.dataset.fcThemeMode;};
  },[settings,pathname]);
  return settings;

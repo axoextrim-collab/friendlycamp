@@ -53,4 +53,4 @@ export const controlSchemas = {
     homeText: z.object({ value: text(6000), status: publication.default('draft') }).strict(),
 };
 export const recordEnvelope = z.object({ values: z.record(z.string(), z.unknown()), expectedRevision: z.string().max(100).nullable() }).strict();
-export const commentSubmission = z.object({ targetType: z.enum(['tour', 'article']), targetId: z.string().min(1).max(100), body: required(3000), consent: z.literal(true) }).strict();
+export const commentSubmission = z.object({ targetType: z.enum(['tour', 'article', 'club']), targetId: z.string().min(1).max(100), body: required(3000), consent: z.literal(true) }).strict();

@@ -41,5 +41,8 @@ test('theme publication is admin-only, versioned, audited, persistent and render
  const audit=await call('/api/manage/audit','GET',undefined,admin);assert.ok(audit.data.records.some((r:any)=>r.action==='theme.publish'&&r.record_id==='site-theme'));
  const second=await server();assert.deepEqual((await call('/api/site/design-settings','GET',undefined,'',second.base)).data.settings.appearance,theme);
  worker.child.kill();await once(worker.child,'exit');const restart=await server();assert.deepEqual((await call('/api/manage/site-theme','GET',undefined,admin,restart.base)).data.theme,theme);
+ const original=await call('/api/manage/site-theme','PUT',{theme:DEFAULT_SITE_THEME,expectedRevision:saved.data.revision},admin,restart.base);assert.equal(original.status,200);
+ const originalHtml=await call('/','GET',undefined,'',restart.base);assert.ok(!originalHtml.data.includes('data-fc-site-theme="true"'),'original appearance preserves section colors before hydration');assert.ok(!originalHtml.data.includes('<style id="fc-site-theme">'));
+ assert.deepEqual((await call('/api/site/design-settings','GET',undefined,'',restart.base)).data.settings.appearance,DEFAULT_SITE_THEME);
  }finally{for(const child of children)if(child.exitCode===null&&child.signalCode===null){child.kill();await once(child,'exit');}const resolved=path.resolve(directory);assert.ok(resolved.startsWith(path.resolve(tmpdir())+path.sep)&&path.basename(resolved).startsWith('friendly-theme-test-'));await rm(resolved,{recursive:true,force:true});}
 });
