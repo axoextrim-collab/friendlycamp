@@ -4,7 +4,9 @@ import { FilterResults, FilterSummary } from './FilterFeedback';
 import React, { useState, useEffect } from 'react';
 import { CalendarDays, ChevronLeft, ChevronRight, Clock3, LayoutList, MapPin, Mountain, Phone, Tent, Users, X } from 'lucide-react';
 import type { Tour } from '../types';
-import { CALENDAR_CATEGORIES, buildCalendarData, type CalendarEvent } from '../data/liveCalendar';
+import { CALENDAR_CATEGORIES, buildCalendarData, calendarMonthOffset, type CalendarEvent } from '../data/liveCalendar';
+import {authApi} from '../api/auth';
+import {SiteLink} from '../routing/navigation';
 import { useTourCatalog } from '../hooks/useTourCatalog';
 import { getPersianMonth, persianNumber, WEEKDAYS } from '../utils/persianCalendar';
 import './travel-calendar.css';
@@ -13,9 +15,10 @@ interface TravelCalendarSectionProps { onSelectTour: (tour: Tour,departureId?:st
 
 export const TravelCalendarSection: React.FC<TravelCalendarSectionProps> = ({ onSelectTour }) => {
   const { tours, loading, error, refresh } = useTourCatalog();
-  const { CALENDAR_EVENTS, CALENDAR_MONTHS, CALENDAR_TOUR_PHOTOS } = buildCalendarData(tours);
-  const [monthIndex, setMonthIndex] = useState(0);
-  useEffect(() => setMonthIndex(index => Math.min(index, CALENDAR_MONTHS.length - 1)), [CALENDAR_MONTHS.length]);
+  const [monthOffset,setMonthOffset]=useState(0),[selectedDay,setSelectedDay]=useState<number|null>(null),[canManage,setCanManage]=useState(false);
+  useEffect(()=>{let active=true;authApi.me().then(({user})=>{if(active)setCanManage(['admin','reservations'].includes(user.role));}).catch(()=>undefined);return()=>{active=false;};},[]);
+  const windowOffset=Math.floor(monthOffset/12)*12,monthIndex=monthOffset-windowOffset;
+  const { CALENDAR_EVENTS, CALENDAR_MONTHS, CALENDAR_TOUR_PHOTOS } = buildCalendarData(tours,new Date(),windowOffset);
   const [category, setCategory] = useState('all');
   const [view, setView] = useState<'calendar' | 'list'>('calendar');
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -23,15 +26,16 @@ export const TravelCalendarSection: React.FC<TravelCalendarSectionProps> = ({ on
   const dates = getPersianMonth(month.year, month.number);
   const allMonthEvents = CALENDAR_EVENTS.filter(event => event.month === month.number && event.year === month.year);
   const events = allMonthEvents.filter(event => category === 'all' || event.category === category);
-  const selected = events.find(event => event.id === selectedId) || events[0] || null;
+  const dayEvents=selectedDay===null?events:events.filter(event=>event.day===selectedDay);
+  const selected = dayEvents.find(event => event.id === selectedId) || dayEvents[0] || null;
   const offset = (dates[0].getUTCDay() + 1) % 7;
   const cellCount = Math.ceil((offset + dates.length) / 7) * 7;
   const monthLabel = `${month.name} ${persianNumber(month.year)}`;
   const selectedDate = selected ? dates[selected.day - 1] : null;
   const selectedPhoto = selected ? CALENDAR_TOUR_PHOTOS[selected.tour.id] : null;
   const dateLabel = (event: CalendarEvent) => `${WEEKDAYS[(dates[event.day - 1].getUTCDay() + 1) % 7]} ${persianNumber(event.day)} ${month.name}`;
-  const changeMonth = (index: number) => { setMonthIndex(index); setSelectedId(null); };
-  const chooseEvent = (event: CalendarEvent) => setSelectedId(event.id);
+  const changeMonth = (offset: number) => { setMonthOffset(offset); setSelectedId(null);setSelectedDay(null); };
+  const chooseEvent = (event: CalendarEvent) => {setSelectedId(event.id);setSelectedDay(event.day);};
 
   return <section id="calendar" className="travel-calendar" aria-labelledby="travel-calendar-title" dir="rtl">
     <div className="tc-inner">
@@ -42,17 +46,17 @@ export const TravelCalendarSection: React.FC<TravelCalendarSectionProps> = ({ on
 
       <div className="tc-shell">
         <div className="tc-topbar">
-          <div className="tc-month-tabs" role="group" aria-label={siteText("انتخاب ماه سفر")}>{CALENDAR_MONTHS.map((item, index) => <button type="button" key={`${item.year}-${item.number}`} aria-pressed={monthIndex === index} onClick={() => changeMonth(index)}><span><ManagedText value={item.name}/></span><small><ManagedText value={persianNumber(item.year)}/></small></button>)}</div>
+          <div className="tc-month-tabs" role="group" aria-label={siteText("انتخاب ماه سفر")}>{CALENDAR_MONTHS.map((item, index) => <button type="button" key={`${item.year}-${item.number}`} aria-pressed={monthIndex === index} onClick={() => changeMonth(windowOffset+index)}><span><ManagedText value={item.name}/></span><small><ManagedText value={persianNumber(item.year)}/></small></button>)}</div>
           <div className="tc-view-switch" role="group" aria-label={siteText("نحوه نمایش برنامه‌ها")}><button type="button" aria-pressed={view === 'calendar'} onClick={() => setView('calendar')}><CalendarDays size={17} /><ManagedText value={"تقویم"}/></button><button type="button" aria-pressed={view === 'list'} onClick={() => setView('list')}><LayoutList size={17} /><ManagedText value={"فهرست سفرها"}/></button></div>
         </div>
 
         <div className="tc-filterbar"><div className="tc-filters" role="group" aria-label={siteText("نوع سفر")}>{CALENDAR_CATEGORIES.map(item => <button type="button" key={item.id} aria-pressed={category === item.id} onClick={() => { setCategory(item.id); setSelectedId(null); }}>{category === item.id && <Check size={15}/>} <ManagedText value={item.label}/></button>)}</div><span className="tc-result-count" role="status"><ManagedText value={loading ? 'در حال دریافت…' : error ? 'دریافت انجام نشد' : persianNumber(events.length) + ' برنامه در ' + month.name}/></span></div>
 
-        <FilterSummary labels={[...(category === 'all' ? [] : [CALENDAR_CATEGORIES.find(item => item.id === category)!.label]), ...(monthIndex ? [monthLabel] : [])]} onReset={() => { setCategory('all'); changeMonth(0); }} onRefresh={() => void refresh()} loading={loading}/>
-        <FilterResults loading={loading} error={error} count={events.length} filtered={category !== 'all' || monthIndex !== 0} onReset={() => { setCategory('all'); changeMonth(0); }} onRetry={() => void refresh()} emptyTitle={allMonthEvents.length ? 'سفری با این فیلتر پیدا نشد.' : 'نوبت حرکتی برای این ماه ثبت نشده است.'} emptyText="ماه یا نوع سفر دیگری را انتخاب کن؛ نوبت‌های منتشرشده همین‌جا نمایش داده می‌شوند.">
+        <FilterSummary labels={[...(category === 'all' ? [] : [CALENDAR_CATEGORIES.find(item => item.id === category)!.label]), ...(monthOffset ? [monthLabel] : [])]} onReset={() => { setCategory('all'); changeMonth(0); }} onRefresh={() => void refresh()} loading={loading}/>
+        <FilterResults keepChildrenWhenEmpty emptyActions={<>{CALENDAR_EVENTS.length>0&&!allMonthEvents.length&&<button type="button" onClick={()=>changeMonth(calendarMonthOffset(CALENDAR_EVENTS[0]))}>نزدیک‌ترین حرکت ثبت‌شده</button>}{canManage&&<SiteLink href="/admin#reservations/departures">ثبت نوبت حرکت در مدیریت</SiteLink>}</>} loading={loading} error={error} count={events.length} filtered={category !== 'all' || monthOffset !== 0} onReset={() => { setCategory('all'); changeMonth(0); }} onRetry={() => void refresh()} emptyTitle={allMonthEvents.length ? 'سفری با این فیلتر پیدا نشد.' : 'نوبت حرکتی برای این ماه ثبت نشده است.'} emptyText="ماه یا نوع سفر دیگری را انتخاب کن؛ نوبت‌های منتشرشده همین‌جا نمایش داده می‌شوند.">
         <div className="tc-workspace">
           <div className="tc-schedule">
-            <div className="tc-month-heading"><div><span className="tc-small-label"><ManagedText value={month.season}/><ManagedText value={" · تقویم خورشیدی"}/></span><h3><ManagedText value={monthLabel}/></h3></div><div className="tc-month-navigation"><button type="button" aria-label={siteText("ماه قبل")} disabled={monthIndex === 0} onClick={() => changeMonth(monthIndex - 1)}><ChevronRight size={19} /></button><button type="button" aria-label={siteText("ماه بعد")} disabled={monthIndex === CALENDAR_MONTHS.length - 1} onClick={() => changeMonth(monthIndex + 1)}><ChevronLeft size={19} /></button></div></div>
+            <div className="tc-month-heading"><div><span className="tc-small-label"><ManagedText value={month.season}/><ManagedText value={" · تقویم خورشیدی"}/></span><h3><ManagedText value={monthLabel}/></h3></div><div className="tc-month-navigation"><button type="button" aria-label={siteText("ماه قبل")} onClick={() => changeMonth(monthOffset - 1)}><ChevronRight size={19} /></button><button type="button" aria-label={siteText("ماه بعد")} onClick={() => changeMonth(monthOffset + 1)}><ChevronLeft size={19} /></button></div></div>
 
             {view === 'calendar' ? <div className="tc-month-grid" aria-label={siteText(`تقویم ${monthLabel}`)}>
               <div className="tc-weekdays" aria-hidden="true">{WEEKDAYS.map((day, index) => <span key={day} className={index === 6 ? 'is-friday' : ''}><span className="tc-weekday-long"><ManagedText value={day}/></span><abbr className="tc-weekday-short" title={siteText(day)}><ManagedText value={['ش', 'ی', 'د', 'س', 'چ', 'پ', 'ج'][index]}/></abbr></span>)}</div>
@@ -60,9 +64,9 @@ export const TravelCalendarSection: React.FC<TravelCalendarSectionProps> = ({ on
                 const day = index - offset + 1;
                 if (day < 1 || day > dates.length) return <div className="tc-day is-outside" key={`empty-${index}`} aria-hidden="true" />;
                 const departures = events.filter(event => event.day === day);
-                const isSelected = departures.some(event => event.id === selected?.id);
+                const isSelected = selectedDay===day || selectedDay===null&&departures.some(event => event.id === selected?.id);
                 return <div key={day} className={`tc-day${index % 7 === 6 ? ' is-friday' : ''}${departures.length ? ' has-departure' : ''}${isSelected ? ' is-selected' : ''}`}>
-                  <span className="tc-day-number"><ManagedText value={persianNumber(day)}/></span>
+                  <button type="button" className="tc-day-number" aria-label={`${WEEKDAYS[index%7]} ${persianNumber(day)} ${monthLabel}، ${persianNumber(departures.length)} حرکت`} aria-pressed={isSelected} aria-controls="tc-selected-trip" onClick={()=>{setSelectedDay(day);setSelectedId(null);}}><ManagedText value={persianNumber(day)}/></button>
                   {departures.map(event => <button type="button" key={event.id} className="tc-day-event" aria-controls="tc-selected-trip" aria-pressed={event.id === selected?.id} aria-label={siteText(`${dateLabel(event)}، ${event.tour.title}، ${persianNumber(event.capacityLeft)} نفر ظرفیت`)} onClick={() => chooseEvent(event)}><span><ManagedText value={event.shortTitle}/></span><small><ManagedText value={persianNumber(event.capacityLeft)}/><ManagedText value={" جای خالی"}/></small><span className="tc-event-dot" aria-hidden="true" /></button>)}
                 </div>;
               })}</div>
@@ -82,7 +86,7 @@ export const TravelCalendarSection: React.FC<TravelCalendarSectionProps> = ({ on
                 <div className={`tc-capacity${selected.capacityLeft <= 4 ? ' is-limited' : ''}`}><div><span><Users size={15} /><ManagedText value={"ظرفیت باقی‌مانده"}/></span><strong><ManagedText value={persianNumber(selected.capacityLeft)}/> <small><ManagedText value={"از "}/><ManagedText value={persianNumber(selected.totalCapacity)}/><ManagedText value={" نفر"}/></small></strong></div><div className="tc-capacity-track" role="meter" aria-label={siteText("ظرفیت باقی‌مانده سفر")} aria-valuemin={0} aria-valuemax={selected.totalCapacity} aria-valuenow={selected.capacityLeft}><span style={{ width: `${selected.capacityLeft / selected.totalCapacity * 100}%` }} /></div></div>
                 <div className="tc-trip-booking"><div><span><ManagedText value={"هزینه برای هر نفر"}/></span><strong><ManagedText value={selected.tour.price}/></strong></div><button type="button" onClick={() => onSelectTour(selected.tour,selected.id)}><ManagedText value={"جزئیات و رزرو تور"}/></button></div>
               </div>
-            </article> : <div className="tc-trip-empty"><Tent size={54} strokeWidth={.8} /><h3><ManagedText value={"سفر بعدی، در راه است."}/></h3><p><ManagedText value={"یک ماه یا نوع سفر دیگر را انتخاب کن؛ شاید ماجراجویی تو همان‌جا منتظر باشد."}/></p><button type="button" onClick={() => { setCategory('all'); changeMonth(0); }}><ManagedText value={"دیدن برنامه‌های ثبت‌شده"}/></button></div>}
+            </article> : <div className="tc-trip-empty"><Tent size={54} strokeWidth={.8} /><h3><ManagedText value={selectedDay?`${persianNumber(selectedDay)} ${month.name} ${persianNumber(month.year)}`:"سفر بعدی، در راه است."}/></h3><p><ManagedText value={selectedDay?"برای این روز و نوع سفر، حرکتی ثبت نشده است.":"روز دلخواهت را انتخاب کن. حرکت‌های منتشرشده روی تقویم مشخص می‌شوند."}/></p><button type="button" onClick={() => { setCategory('all'); changeMonth(0); }}><ManagedText value={"دیدن برنامه‌های ثبت‌شده"}/></button></div>}
           </aside>
         </div>
 

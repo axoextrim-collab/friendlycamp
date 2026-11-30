@@ -14,7 +14,10 @@
 .tc-shell button:disabled { cursor: default; }
 .tc-shell button:focus-visible, .tc-shell a:focus-visible { outline: 2px solid #66894a; outline-offset: 4px; }
 .tc-topbar { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 0 28px; border-bottom: 1px solid #e6ebe2; }
-.tc-month-tabs { display: flex; gap: 26px; }
+.tc-month-tabs { display: flex; gap: 26px; min-width:0; max-width:100%; overflow-x:auto; flex:1; }
+.tc-month-tabs button { flex-shrink:0; }
+button.tc-day-number { display:grid;place-items:center;align-self:start;min-width:44px;min-height:44px;border-radius:6px;cursor:pointer;background:transparent;border:0; }
+button.tc-day-number:hover { box-shadow:inset 0 0 0 1px currentColor; }
 .tc-month-tabs button { position: relative; display: flex; gap: 7px; align-items: baseline; padding: 23px 4px; color: #687565; font-size: 1rem; background: none; border: 0; }
 .tc-month-tabs small { font-size: max(var(--fc-text-floor, 0px), .75rem); }
 .tc-month-tabs button[aria-pressed=true] { color: #254d36; font-weight: 600; }

@@ -631,3 +631,6 @@
   .fs-category-grid strong { font-size: max(var(--fc-text-floor, 0px), 9px); }
   .fs-checkout-steps { gap: 15px; }
 }
+.fs-publication-state{display:block;white-space:normal!important;line-height:1.9!important;color:#765522!important;font-size:14px!important;margin-top:8px}
+.fs-publication-checklist{margin:20px 0;padding:18px 20px;border:1px solid #dfe6d6;border-radius:14px;background:#f6f8f1;color:#294c38;font-size:14px;line-height:1.9}
+.fs-publication-checklist ul{margin:10px 0 0;padding-inline-start:20px;list-style:disc}.fs-publication-checklist p{margin-top:8px}

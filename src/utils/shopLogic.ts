@@ -26,32 +26,31 @@ export function buildShopCatalog(records: Array<Record<string, unknown>>): ShopP
     if (!sku || !record.id) continue;
     if (referenceBySku.has(sku)) { if (!matches.has(sku)) matches.set(sku, record); continue; }
     if (record.status !== 'active') continue;
-    standalone.push(fromInventory(record));
+    standalone.push(inventoryProduct(record));
   }
   const reference = REFERENCE_GEAR.flatMap(product => {
     const record = matches.get(product.sku);
     if (!record) return [{ ...product }];
     if (record.status !== 'active') return [];
-    return [{ ...product, ...fromInventory(record, product), id: product.id }];
+    return [{ ...product, ...inventoryProduct(record, product), id: product.id }];
   });
   return [...reference, ...standalone];
 }
-function fromInventory(record: Record<string, unknown>, base?: ShopProduct): ShopProduct {
+export function inventoryProduct(record: Record<string, unknown>, base=REFERENCE_GEAR.find(product=>product.sku===String(record.sku||'').trim())): ShopProduct {
   const text = (key: string, fallback = '') => typeof record[key] === 'string' && (record[key] as string).trim() ? (record[key] as string).trim().slice(0, 2000) : fallback;
   return {
-    id: base?.id || `inventory-${record.id}`, inventoryId: String(record.id), sku: String(record.sku).trim(), name: text('title', base?.name || 'تجهیزات طبیعت‌گردی'),
+    id: base?.id || `inventory-${record.id}`, inventoryId: record.id?String(record.id):undefined, sku: String(record.sku||'').trim(), name: text('title', base?.name || 'تجهیزات طبیعت‌گردی'),
     brand: text('brand', base?.brand || ''), model: text('model', base?.model || ''), category: productCategory(record.category || base?.category),
     image: localProductImage(record.image) || base?.image || '', description: text('description', base?.description || 'این کالا در موجودی فروشگاه ثبت شده است. برای مشخصات مدل، اقلام بسته‌بندی و جزئیات انتخاب با پشتیبانی هماهنگ کن.'),
     summary: text('summary', base?.summary || 'از موجودی ثبت‌شده فروشگاه فرندلی کمپ'),
-    specs: base?.specs || [{ label: 'کد کالا', value: String(record.sku) }, { label: 'دسته', value: SHOP_CATEGORY_LABELS[productCategory(record.category)] }],
+    specs: base?.specs || [{ label: 'کد کالا', value: String(record.sku||'') }, { label: 'دسته', value: SHOP_CATEGORY_LABELS[productCategory(record.category)] }],
     guide: base?.guide || 'پیش از نهایی شدن سفارش، نام مدل، اندازه و اقلام همراه را با فروشنده بررسی کن.', source: base?.source || '',
     weightGrams: base?.weightGrams || null, activity: base?.activity || 'both', price: integer(record.price, 1), stock: integer(record.stock, 0),
     warranty: text('warranty'), salesEnabled: record.salesEnabled === true,
   };
 }
-export function isOrderableProduct(product: ShopProduct): boolean {
-  return !!product.inventoryId && product.salesEnabled === true && product.price !== null && product.price > 0 && product.stock !== null && product.stock > 0 && !!product.image && !!product.warranty?.trim();
-}
+export function shopPublicationIssues(product:ShopProduct,active=true):string[]{return [!product.inventoryId&&'ثبت کالا در انبار',!product.sku&&'کد کالا / SKU',!active&&'وضعیت فعال',!(product.price!==null&&product.price>0)&&'قیمت معتبر',!(product.stock!==null&&product.stock>0)&&'موجودی مثبت',!product.image&&'تصویر کالا',!product.warranty?.trim()&&'شرایط ضمانت',product.salesEnabled!==true&&'فعال‌کردن امکان سفارش'].filter(Boolean) as string[];}
+export function isOrderableProduct(product: ShopProduct): boolean { return shopPublicationIssues(product).length===0; }
 export function publicShopCatalog(records: Array<Record<string, unknown>>): ShopProduct[] {
   return buildShopCatalog(records).filter(isOrderableProduct);
 }

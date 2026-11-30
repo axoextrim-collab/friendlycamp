@@ -1,7 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { isLegacySampleRecord } from '../server/legacySampleRecords';
-import { publicShopCatalog } from '../src/utils/shopLogic';
+import { publicShopCatalog, inventoryProduct, shopPublicationIssues } from '../src/utils/shopLogic';
+
+test('legacy inventory remains editable and publication diagnostics match the actual public catalog',()=>{
+ const legacy=inventoryProduct({id:'legacy',title:'کالای قدیمی',status:'active',price:'120000',stock:'4'});
+ assert.equal(legacy.sku,'');assert.equal(legacy.price,120000);assert.equal(legacy.stock,4);
+ const issues=shopPublicationIssues(legacy);for(const field of ['کد کالا / SKU','تصویر کالا','شرایط ضمانت','فعال‌کردن امکان سفارش'])assert.ok(issues.includes(field));
+ const record={id:'ready',sku:'READY-1',title:'کالای آماده',status:'active',price:120000,stock:4,image:'/images/store/tent.webp',warranty:'شرایط فروش ثبت شده',salesEnabled:true};
+ assert.deepEqual(shopPublicationIssues(inventoryProduct(record)),[]);assert.equal(publicShopCatalog([record]).length,1);
+ assert.ok(shopPublicationIssues(inventoryProduct({...record,status:'inactive'}),false).includes('وضعیت فعال'));
+ assert.equal(publicShopCatalog([{...record,status:'inactive'}]).length,0);
+});
 
 test('retired seed detection excludes only exact legacy samples and preserves edited and real records', () => {
   const seed = { id: 'any-id', updatedAt: 'any-time', code: 'FC-GL-210', title: 'کمپ جنگل‌های هیرکانی', destination: 'ماسال، گیلان', status: 'published', price: 4850000, capacity: 24, sold: 19, leader: 'آرمان توکلی', departure: '۱۴۰۵/۰۶/۲۰' };
